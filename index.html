@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17142b">
+  <title>Random Joke Generator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #17142b;
+      color: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at top, #493b79 0%, #17142b 65%);
+    }
+
+    main {
+      width: min(100%, 560px);
+      padding: clamp(28px, 7vw, 52px);
+      text-align: center;
+      border: 1px solid rgb(255 255 255 / 14%);
+      border-radius: 24px;
+      background: rgb(255 255 255 / 8%);
+      box-shadow: 0 24px 80px rgb(0 0 0 / 30%);
+      backdrop-filter: blur(12px);
+    }
+
+    .emoji { font-size: 3rem; }
+    h1 { margin: 12px 0 8px; font-size: clamp(2rem, 8vw, 3rem); }
+    .intro { margin: 0 0 30px; color: #c9c4dc; }
+
+    #joke {
+      min-height: 110px;
+      margin: 0 0 28px;
+      display: grid;
+      place-content: center;
+      gap: 12px;
+      font-size: 1.2rem;
+      line-height: 1.6;
+    }
+
+    #punchline { color: #ffd166; font-weight: 700; }
+
+    button {
+      min-height: 50px;
+      padding: 0 24px;
+      border: 0;
+      border-radius: 999px;
+      background: #ffd166;
+      color: #211a34;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 150ms ease, filter 150ms ease;
+    }
+
+    button:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    button:disabled { cursor: wait; opacity: .7; }
+    #status { min-height: 1.5em; margin: 18px 0 0; color: #c9c4dc; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="emoji" aria-hidden="true">🎭</div>
+    <h1>Need a laugh?</h1>
+    <p class="intro">Get a fresh random joke, fetched from the internet.</p>
+
+    <section id="joke" aria-live="polite" aria-busy="false">
+      <span id="setup">Tap the button and let the giggles begin.</span>
+      <span id="punchline"></span>
+    </section>
+
+    <button id="new-joke" type="button">Tell me a joke</button>
+    <p id="status" role="status"></p>
+  </main>
+
+  <script>
+    const jokeArea = document.querySelector("#joke");
+    const setupElement = document.querySelector("#setup");
+    const punchlineElement = document.querySelector("#punchline");
+    const button = document.querySelector("#new-joke");
+    const status = document.querySelector("#status");
+
+    async function getJoke() {
+      button.disabled = true;
+      jokeArea.setAttribute("aria-busy", "true");
+      status.textContent = "Finding a good one…";
+      setupElement.textContent = "Loading a joke…";
+      punchlineElement.textContent = "";
+
+      try {
+        const response = await fetch("https://official-joke-api.appspot.com/random_joke", {
+          headers: { Accept: "application/json" }
+        });
+        if (!response.ok) throw new Error(`Joke service returned ${response.status}`);
+
+        const joke = await response.json();
+        if (typeof joke.setup !== "string" || typeof joke.punchline !== "string") {
+          throw new Error("The joke service returned an unexpected response.");
+        }
+
+        setupElement.textContent = joke.setup;
+        punchlineElement.textContent = joke.punchline;
+        status.textContent = "";
+      } catch (error) {
+        setupElement.textContent = "Oops! The joke service couldn't be reached.";
+        punchlineElement.textContent = "Check your internet connection and try again.";
+        status.textContent = "";
+        console.error("Unable to load a joke:", error);
+      } finally {
+        button.disabled = false;
+        jokeArea.setAttribute("aria-busy", "false");
+      }
+    }
+
+    button.addEventListener("click", getJoke);
+  </script>
+</body>
+</html>
